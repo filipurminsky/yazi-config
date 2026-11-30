@@ -15,8 +15,8 @@ hash = "68603fdd1dcaf415227e2c77a9317947"
 
 [[plugin.deps]]
 use = "boydaihungst/mediainfo"
-rev = "f1cec0b"
-hash = "246c5b95a750a37351f81be79f04c380"
+rev = "f6e4760"
+hash = "da50808d1377c153230d4325dbd7d937"
 
 [[plugin.deps]]
 use = "h-hg/yamb"
