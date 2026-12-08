@@ -24,10 +24,10 @@ require("copy-file-contents"):setup {
 --require("yatline-created-time"):setup()
 
 function Linemode:size_and_mtime()
-	local mtime = self._file.stat.mtime
+	local mtime = self._file.cha.mtime
 	local time = ""
 	if mtime then
-		local timestamp = math.floor(mtime.unix)
+		local timestamp = math.floor(mtime)
 		local format = os.date("%Y", timestamp) == os.date("%Y") and "%b %d %H:%M" or "%b %d  %Y"
 		time = os.date(format, timestamp)
 	end
