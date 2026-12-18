@@ -128,11 +128,9 @@ local render_numbers = ya.sync(function(_, mode)
 
 		local num_format = "%" .. #tostring(total) .. "d"
 
-		-- emulate vim's hovered offset; bold like vim's CursorLineNr. Unstyled
-		-- otherwise, so the hover highlight (yazi's rounded indicator, drawn by
-		-- Entity:redraw) covers only the file name, not the number column.
+		-- emulate vim's hovered offset
 		if hovered == index then
-			return ui.Span(string.format(num_format .. " ", idx)):style(ui.Style():bold())
+			return ui.Span(string.format(num_format .. " ", idx))
 		else
 			return ui.Span(string.format(" " .. num_format, idx))
 		end
@@ -152,33 +150,18 @@ local render_numbers = ya.sync(function(_, mode)
 			end
 		end
 
-		-- Two columns: line numbers in a narrow list on the left, and yazi's own
-		-- entity list (as in the 26.x preset Current:redraw) in the rest. Each
-		-- entity Line keeps its own style, which fills its list row — so the
-		-- hover highlight with its rounded caps starts after the number and runs
-		-- to the right edge, where the linemode draws the closing cap. Putting
-		-- the number inside the styled line instead painted it as a square block.
-		local numbers, entities, linemodes = {}, {}, {}
-		local num_w = #tostring(#self._folder.files) + 1
-		local area = self._area
-		local num_area = ui.Rect { x = area.x, y = area.y, w = math.min(num_w, area.w), h = area.h }
-		local ent_area = ui.Rect { x = area.x + num_area.w, y = area.y, w = area.w - num_area.w, h = area.h }
-
+		local entities, linemodes = {}, {}
 		for i, f in ipairs(files) do
-			local entity = Entity:new(f)
-			numbers[#numbers + 1] = ui.Line { Entity:number(i, #self._folder.files, f, hovered_index) }
 			linemodes[#linemodes + 1] = Linemode:new(f):redraw()
-			entities[#entities + 1] = entity:redraw()
-			-- Keep long names out of the linemode column (upstream issue #30).
-			local max = math.max(0, ent_area.w - linemodes[#linemodes]:width())
-			entities[#entities]:truncate { max = max, ellipsis = entity:ellipsis(max) }
+
+			local entity = Entity:new(f)
+			entities[#entities + 1] = ui.Line({ Entity:number(i, #self._folder.files, f, hovered_index), entity:redraw() })
+				:style(entity:style())
 		end
 
 		return {
-			ui.List(numbers):area(num_area),
-			ui.List(entities):area(ent_area),
-			ui.Text(linemodes):area(ent_area):align(ui.Align.RIGHT),
-			table.unpack(Dnd:new(area):redraw()),
+			ui.List(entities):area(self._area),
+			ui.Text(linemodes):area(self._area):align(ui.Align.RIGHT),
 		}
 	end
 end)
@@ -305,8 +288,8 @@ return {
 
 		if cmd == "g" then
 			if direction == "g" then
-				ya.emit("arrow", { "top" })
-				ya.emit("arrow", { lines - 1 })
+				ya.mgr_emit("arrow", { "top" })
+				ya.mgr_emit("arrow", { lines - 1 })
 				render_clear()
 				return
 			elseif direction == "j" then
@@ -314,7 +297,7 @@ return {
 			elseif direction == "k" then
 				cmd = "k"
 			elseif direction == "t" then
-				ya.emit("tab_switch", { lines - 1 })
+				ya.mgr_emit("tab_switch", { lines - 1 })
 				render_clear()
 				return
 			else
@@ -325,66 +308,66 @@ return {
 		end
 
 		if cmd == "j" then
-			ya.emit("arrow", { lines })
+			ya.mgr_emit("arrow", { lines })
 		elseif cmd == "k" then
-			ya.emit("arrow", { -lines })
+			ya.mgr_emit("arrow", { -lines })
 		elseif cmd == "h" then
 			for _ = 1, lines do
-				ya.emit("leave", {})
+				ya.mgr_emit("leave", {})
 			end
 		elseif cmd == "l" then
 			for _ = 1, lines do
-				ya.emit("enter", {})
+				ya.mgr_emit("enter", {})
 				local file_idx = get_cache_or_first_dir()
 				if file_idx then
-					ya.emit("arrow", { "top" })
-					ya.emit("arrow", { file_idx })
+					ya.mgr_emit("arrow", { "top" })
+					ya.mgr_emit("arrow", { file_idx })
 				end
 			end
 		elseif is_tab_command(cmd) then
 			if cmd == "t" then
 				for _ = 1, lines do
-					ya.emit("tab_create", {})
+					ya.mgr_emit("tab_create", {})
 				end
 			elseif cmd == "H" then
-				ya.emit("tab_switch", { -lines, relative = true })
+				ya.mgr_emit("tab_switch", { -lines, relative = true })
 			elseif cmd == "L" then
-				ya.emit("tab_switch", { lines, relative = true })
+				ya.mgr_emit("tab_switch", { lines, relative = true })
 			elseif cmd == "w" then
-				ya.emit("tab_close", { lines - 1 })
+				ya.mgr_emit("tab_close", { lines - 1 })
 			elseif cmd == "W" then
 				local curr_tab = get_active_tab()
 				local del_tab = curr_tab + lines - 1
 				for _ = curr_tab, del_tab do
-					ya.emit("tab_close", { curr_tab - 1 })
+					ya.mgr_emit("tab_close", { curr_tab - 1 })
 				end
-				ya.emit("tab_switch", { curr_tab - 1 })
+				ya.mgr_emit("tab_switch", { curr_tab - 1 })
 			elseif cmd == "<" then
-				ya.emit("tab_swap", { -lines })
+				ya.mgr_emit("tab_swap", { -lines })
 			elseif cmd == ">" then
-				ya.emit("tab_swap", { lines })
+				ya.mgr_emit("tab_swap", { lines })
 			elseif cmd == "~" then
 				local jump = lines - get_active_tab()
-				ya.emit("tab_swap", { jump })
+				ya.mgr_emit("tab_swap", { jump })
 			end
 		else
-			ya.emit("visual_mode", {})
+			ya.mgr_emit("visual_mode", {})
 			-- invert direction when user specifies it
 			if direction == "k" then
-				ya.emit("arrow", { -lines })
+				ya.mgr_emit("arrow", { -lines })
 			elseif direction == "j" then
-				ya.emit("arrow", { lines })
+				ya.mgr_emit("arrow", { lines })
 			else
-				ya.emit("arrow", { lines - 1 })
+				ya.mgr_emit("arrow", { lines - 1 })
 			end
-			ya.emit("escape", {})
+			ya.mgr_emit("escape", {})
 
 			if cmd == "d" then
-				ya.emit("remove", {})
+				ya.mgr_emit("remove", {})
 			elseif cmd == "y" then
-				ya.emit("yank", {})
+				ya.mgr_emit("yank", {})
 			elseif cmd == "x" then
-				ya.emit("yank", { cut = true })
+				ya.mgr_emit("yank", { cut = true })
 			end
 		end
 
